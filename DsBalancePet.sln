@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{803195CB-CC32-4E14-A38E-872770EEC081}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DsBalancePet", "src\DsBalancePet\DsBalancePet.csproj", "{42A1F903-5A2D-4F68-A2D4-2C24CEE45F58}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{BE1632BE-B2D7-43F5-A85A-D3A67AB718AB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DsBalancePet.Tests", "tests\DsBalancePet.Tests\DsBalancePet.Tests.csproj", "{C7A03DAF-1072-462B-BD8D-D041EE92C00A}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{42A1F903-5A2D-4F68-A2D4-2C24CEE45F58}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{42A1F903-5A2D-4F68-A2D4-2C24CEE45F58}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{42A1F903-5A2D-4F68-A2D4-2C24CEE45F58}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{42A1F903-5A2D-4F68-A2D4-2C24CEE45F58}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C7A03DAF-1072-462B-BD8D-D041EE92C00A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C7A03DAF-1072-462B-BD8D-D041EE92C00A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C7A03DAF-1072-462B-BD8D-D041EE92C00A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C7A03DAF-1072-462B-BD8D-D041EE92C00A}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{42A1F903-5A2D-4F68-A2D4-2C24CEE45F58} = {803195CB-CC32-4E14-A38E-872770EEC081}
+		{C7A03DAF-1072-462B-BD8D-D041EE92C00A} = {BE1632BE-B2D7-43F5-A85A-D3A67AB718AB}
+	EndGlobalSection
+EndGlobal
