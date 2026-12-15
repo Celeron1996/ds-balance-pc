@@ -7,6 +7,9 @@ namespace DsBalancePet.Services;
 /// </summary>
 public static class BubblePresenter
 {
+    public const string OfficialWebsiteUrl = "https://www.deepseek.com/";
+    public const string OfficialWebsiteLinkText = "访问 DeepSeek 官网 ↗";
+
     public static BubbleContent Build(
         BalanceResponse? snapshot,
         BalanceErrorKind? lastError,
@@ -33,6 +36,7 @@ public static class BubblePresenter
             {
                 rows.Add(new BubbleRow("正在获取余额…", string.Empty, BubbleRowKind.Note));
             }
+            rows.Add(WebsiteLinkRow());
             return new BubbleContent("DeepSeek 余额", rows);
         }
 
@@ -68,9 +72,13 @@ public static class BubblePresenter
 
         rows.Add(new BubbleRow($"最后更新：{FormatTime(snapshot.FetchedAt, nowLocal)}", string.Empty, BubbleRowKind.Note));
         rows.Add(new BubbleRow("今日消耗按余额变化估算，充值或赠送不计入消耗。", string.Empty, BubbleRowKind.Note));
+        rows.Add(WebsiteLinkRow());
 
         return new BubbleContent("DeepSeek 余额", rows);
     }
+
+    private static BubbleRow WebsiteLinkRow()
+        => new(OfficialWebsiteLinkText, OfficialWebsiteUrl, BubbleRowKind.Link);
 
     public static string DescribeError(BalanceErrorKind kind, string? message)
     {

@@ -4,7 +4,8 @@ public enum BubbleRowKind
 {
     KeyValue,
     Warning,
-    Note
+    Note,
+    Link
 }
 
 public sealed record BubbleRow(string Label, string Value, BubbleRowKind Kind = BubbleRowKind.KeyValue, bool Warn = false);

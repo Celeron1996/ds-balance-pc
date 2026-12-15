@@ -85,10 +85,11 @@ public partial class App : Application
         _mainWindow.AutoStartToggled += SetAutoStart;
         _mainWindow.HideRequested += HidePet;
         _mainWindow.ExitRequested += ExitApplication;
-        _mainWindow.WindowDeactivated += HideBubble;
+        _mainWindow.WindowDeactivated += OnMainWindowDeactivated;
         _mainWindow.Closing += OnMainWindowClosing;
 
         _bubbleWindow = new BubbleWindow();
+        _bubbleWindow.Deactivated += (_, _) => OnBubbleDeactivated();
 
         _pollTimer = new DispatcherTimer(DispatcherPriority.Background)
         {
@@ -280,6 +281,31 @@ public partial class App : Application
         if (!_bubbleVisible) return;
         _bubbleVisible = false;
         try { _bubbleWindow?.Hide(); } catch { /* ignore */ }
+    }
+
+    private void OnMainWindowDeactivated()
+    {
+        // Clicking the interactive bubble activates it and deactivates the pet window;
+        // keep the bubble open in that case and hide it only when focus moved elsewhere.
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (_isExiting || !_bubbleVisible) return;
+            if (_bubbleWindow?.IsActive == true) return;
+            HideBubble();
+        }));
+    }
+
+    private void OnBubbleDeactivated()
+    {
+        // Clicking the pet activates the main window just before the click toggles the bubble,
+        // so leave the bubble alone when the pet window became active (PetClicked decides).
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (_isExiting || !_bubbleVisible) return;
+            if (_mainWindow?.IsActive == true) return;
+            if (_bubbleWindow?.IsActive == true) return;
+            HideBubble();
+        }));
     }
 
     private void PositionBubble()

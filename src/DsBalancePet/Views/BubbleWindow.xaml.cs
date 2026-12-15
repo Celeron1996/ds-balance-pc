@@ -1,8 +1,12 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Navigation;
 using DsBalancePet.Models;
 
 namespace DsBalancePet.Views;
@@ -10,15 +14,14 @@ namespace DsBalancePet.Views;
 public partial class BubbleWindow : Window
 {
     private const int GwlExStyle = -20;
-    private const int WsExTransparent = 0x00000020;
     private const int WsExToolWindow = 0x00000080;
-    private const int WsExNoActivate = 0x08000000;
 
     private static readonly SolidColorBrush TitleBrush = Freeze(Color.FromRgb(0x6B, 0x72, 0x80));
     private static readonly SolidColorBrush LabelBrush = Freeze(Color.FromRgb(0x4B, 0x55, 0x63));
     private static readonly SolidColorBrush ValueBrush = Freeze(Color.FromRgb(0x11, 0x18, 0x27));
     private static readonly SolidColorBrush WarningBrush = Freeze(Color.FromRgb(0xDC, 0x26, 0x26));
     private static readonly SolidColorBrush NoteBrush = Freeze(Color.FromRgb(0x6B, 0x72, 0x80));
+    private static readonly SolidColorBrush LinkBrush = Freeze(Color.FromRgb(0x25, 0x63, 0xEB));
 
     public BubbleWindow()
     {
@@ -29,10 +32,12 @@ public partial class BubbleWindow : Window
     {
         base.OnSourceInitialized(e);
 
-        // Make the popup a click-through tool window so it never steals focus or blocks clicks.
+        // Keep the popup out of Alt+Tab / taskbar as a tool window. It stays ShowActivated=False when
+        // shown, but clicking it (e.g. the official website link) is allowed to activate it so the
+        // hyperlink receives clicks; App hides the bubble when focus moves to another window.
         var handle = new WindowInteropHelper(this).Handle;
         var style = GetWindowLong(handle, GwlExStyle);
-        SetWindowLong(handle, GwlExStyle, style | WsExTransparent | WsExToolWindow | WsExNoActivate);
+        SetWindowLong(handle, GwlExStyle, style | WsExToolWindow);
     }
 
     public void UpdateContent(BubbleContent content)
@@ -75,6 +80,20 @@ public partial class BubbleWindow : Window
                     });
                     break;
 
+                case BubbleRowKind.Link:
+                    var linkBlock = new TextBlock { Margin = new Thickness(0, 10, 0, 0) };
+                    var hyperlink = new Hyperlink(new Run(row.Label))
+                    {
+                        NavigateUri = new Uri(row.Value, UriKind.Absolute),
+                        Foreground = LinkBrush,
+                        Cursor = Cursors.Hand,
+                        Focusable = false
+                    };
+                    hyperlink.RequestNavigate += OnHyperlinkRequestNavigate;
+                    linkBlock.Inlines.Add(hyperlink);
+                    ContentPanel.Children.Add(linkBlock);
+                    break;
+
                 default:
                     var grid = new Grid { Margin = new Thickness(0, 2, 0, 2) };
                     grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -105,6 +124,28 @@ public partial class BubbleWindow : Window
                     ContentPanel.Children.Add(grid);
                     break;
             }
+        }
+    }
+
+    private void OnHyperlinkRequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        e.Handled = true;
+        OpenInBrowser(e.Uri.AbsoluteUri);
+    }
+
+    internal static void OpenInBrowser(string url)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                "无法打开浏览器：" + ex.Message,
+                "DeepSeek 余额桌宠",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
         }
     }
 

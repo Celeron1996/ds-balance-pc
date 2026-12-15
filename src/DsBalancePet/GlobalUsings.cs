@@ -6,6 +6,7 @@ global using Brush = System.Windows.Media.Brush;
 global using Brushes = System.Windows.Media.Brushes;
 global using Color = System.Windows.Media.Color;
 global using Control = System.Windows.Controls.Control;
+global using Cursors = System.Windows.Input.Cursors;
 global using MessageBox = System.Windows.MessageBox;
 global using MessageBoxButton = System.Windows.MessageBoxButton;
 global using MessageBoxImage = System.Windows.MessageBoxImage;

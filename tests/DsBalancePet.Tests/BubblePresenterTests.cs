@@ -75,13 +75,31 @@ public class BubblePresenterTests
     }
 
     [Fact]
-    public void Build_WithoutDataAndNoError_ShowsFetchingNote()
+    public void Build_WithoutDataAndNoError_ShowsFetchingNoteAndWebsiteLink()
     {
         var content = Build(null);
 
-        var row = Assert.Single(content.Rows);
-        Assert.Equal(BubbleRowKind.Note, row.Kind);
-        Assert.Equal("正在获取余额…", row.Label);
+        Assert.Equal(2, content.Rows.Count);
+        Assert.Equal(BubbleRowKind.Note, content.Rows[0].Kind);
+        Assert.Equal("正在获取余额…", content.Rows[0].Label);
+        Assert.Equal(BubbleRowKind.Link, content.Rows[1].Kind);
+        Assert.Equal(BubblePresenter.OfficialWebsiteLinkText, content.Rows[1].Label);
+        Assert.Equal(BubblePresenter.OfficialWebsiteUrl, content.Rows[1].Value);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Build_AlwaysIncludesOfficialWebsiteLinkAsLastRow(bool hasSnapshot)
+    {
+        var content = hasSnapshot
+            ? Build(Snapshot())
+            : Build(null, BalanceErrorKind.Network, "网络连接失败", lastAttemptAt: Now);
+
+        var link = content.Rows[^1];
+        Assert.Equal(BubbleRowKind.Link, link.Kind);
+        Assert.Equal("访问 DeepSeek 官网 ↗", link.Label);
+        Assert.Equal("https://www.deepseek.com/", link.Value);
     }
 
     [Fact]
