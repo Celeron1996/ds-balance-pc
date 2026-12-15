@@ -59,6 +59,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="刷新间隔（秒）" Foreground="#374151" VerticalAlignment="Center" Margin="0,0,12,10" />
@@ -73,11 +74,23 @@
                     <TextBlock x:Name="PetSizeValue" Width="56" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#374151" />
                 </StackPanel>
 
-                <TextBlock Grid.Row="3" Grid.Column="0" Text="主要币种" Foreground="#374151" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <ComboBox x:Name="CurrencyBox" Grid.Row="3" Grid.Column="1" Height="30" VerticalContentAlignment="Center" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="桌宠透明度" Foreground="#374151" VerticalAlignment="Center" Margin="0,0,12,10" />
+                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10" VerticalAlignment="Center">
+                    <Slider x:Name="OpacitySlider" Width="210" Minimum="20" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" VerticalAlignment="Center" />
+                    <TextBlock x:Name="OpacityValue" Width="56" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#374151" />
+                </StackPanel>
+
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="主要币种" Foreground="#374151" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <ComboBox x:Name="CurrencyBox" Grid.Row="4" Grid.Column="1" Height="30" VerticalContentAlignment="Center" />
             </Grid>
 
-            <StackPanel Margin="0,14,0,0">
+            <TextBlock Text="透明度同时作用于桌宠、余额标签与余额详情气泡（20%–100%）。"
+                       Foreground="#6B7280"
+                       FontSize="11.5"
+                       TextWrapping="Wrap"
+                       Margin="0,10,0,0" />
+
+            <StackPanel Margin="0,12,0,0">
                 <CheckBox x:Name="TopmostCheck" Content="始终置顶" Foreground="#374151" Margin="0,0,0,7" />
                 <CheckBox x:Name="AutoStartCheck" Content="开机自启（当前用户）" Foreground="#374151" Margin="0,0,0,7" />
                 <CheckBox x:Name="ShowTagCheck" Content="显示余额小标签" Foreground="#374151" />

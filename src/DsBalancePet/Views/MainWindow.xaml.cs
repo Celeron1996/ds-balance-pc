@@ -79,6 +79,9 @@ public partial class MainWindow : Window
         TagBorder.CornerRadius = new CornerRadius(BaseTagCornerRadius * scale);
         TagBorder.Margin = new Thickness(0, BaseTagMarginTop * scale, 0, BaseTagMarginBottom * scale);
 
+        // Opacity applies to the whole pet overlay (GIF + balance tag) so both fade together.
+        Root.Opacity = SettingsRules.ClampOpacityPercent(config.OpacityPercent) / 100.0;
+
         Topmost = config.AlwaysOnTop;
     }
 

@@ -33,6 +33,10 @@ public partial class SettingsWindow : Window
         PetSizeSlider.Value = Math.Clamp(config.PetSize, SettingsRules.MinPetSize, SettingsRules.MaxPetSize);
         UpdatePetSizeLabel();
 
+        OpacitySlider.ValueChanged += OnOpacityChanged;
+        OpacitySlider.Value = SettingsRules.ClampOpacityPercent(config.OpacityPercent);
+        UpdateOpacityLabel();
+
         CurrencyBox.Items.Add("CNY");
         if (!CurrencyBox.Items.Contains("USD")) CurrencyBox.Items.Add("USD");
         if (!string.IsNullOrWhiteSpace(config.Currency) && !CurrencyBox.Items.Contains(config.Currency))
@@ -70,6 +74,14 @@ public partial class SettingsWindow : Window
     {
         if (PetSizeValue != null)
             PetSizeValue.Text = ((int)Math.Round(PetSizeSlider.Value)).ToString(CultureInfo.InvariantCulture) + " px";
+    }
+
+    private void OnOpacityChanged(object sender, RoutedPropertyChangedEventArgs<double> e) => UpdateOpacityLabel();
+
+    private void UpdateOpacityLabel()
+    {
+        if (OpacityValue != null)
+            OpacityValue.Text = ((int)Math.Round(OpacitySlider.Value)).ToString(CultureInfo.InvariantCulture) + "%";
     }
 
     private async void OnTestClick(object sender, RoutedEventArgs e)
@@ -145,6 +157,7 @@ public partial class SettingsWindow : Window
         config.LowBalanceThreshold = threshold;
         config.Currency = currency;
         config.PetSize = (int)Math.Round(PetSizeSlider.Value);
+        config.OpacityPercent = SettingsRules.ClampOpacityPercent((int)Math.Round(OpacitySlider.Value));
         config.AlwaysOnTop = TopmostCheck.IsChecked == true;
         config.AutoStart = AutoStartCheck.IsChecked == true;
         config.ShowBalanceTag = ShowTagCheck.IsChecked == true;

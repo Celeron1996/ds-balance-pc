@@ -9,7 +9,12 @@ public static class SettingsRules
     public const int MaxPollIntervalSeconds = 3600;
     public const int MinPetSize = 100;
     public const int MaxPetSize = 400;
+    public const int MinOpacityPercent = 20;
+    public const int MaxOpacityPercent = 100;
     public const decimal MaxThreshold = 1_000_000m;
+
+    public static int ClampOpacityPercent(int value)
+        => Math.Clamp(value, MinOpacityPercent, MaxOpacityPercent);
 
     public static bool TryParsePollInterval(string? text, out int seconds)
         => int.TryParse(text?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out seconds)
@@ -24,6 +29,7 @@ public static class SettingsRules
         var normalized = config.Clone();
         normalized.PollIntervalSeconds = Math.Clamp(normalized.PollIntervalSeconds, MinPollIntervalSeconds, MaxPollIntervalSeconds);
         normalized.PetSize = Math.Clamp(normalized.PetSize, MinPetSize, MaxPetSize);
+        normalized.OpacityPercent = ClampOpacityPercent(normalized.OpacityPercent);
         normalized.LowBalanceThreshold = Math.Clamp(normalized.LowBalanceThreshold, 0m, MaxThreshold);
         var currency = normalized.Currency?.Trim().ToUpperInvariant();
         normalized.Currency = string.IsNullOrEmpty(currency) ? "CNY" : currency;

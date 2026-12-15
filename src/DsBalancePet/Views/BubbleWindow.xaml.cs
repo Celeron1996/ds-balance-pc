@@ -8,6 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Navigation;
 using DsBalancePet.Models;
+using DsBalancePet.Services;
 
 namespace DsBalancePet.Views;
 
@@ -38,6 +39,11 @@ public partial class BubbleWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         var style = GetWindowLong(handle, GwlExStyle);
         SetWindowLong(handle, GwlExStyle, style | WsExToolWindow);
+    }
+
+    public void ApplyOpacityPercent(int opacityPercent)
+    {
+        CardBorder.Opacity = SettingsRules.ClampOpacityPercent(opacityPercent) / 100.0;
     }
 
     public void UpdateContent(BubbleContent content)

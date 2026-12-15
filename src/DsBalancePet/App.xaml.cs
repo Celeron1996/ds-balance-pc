@@ -89,6 +89,7 @@ public partial class App : Application
         _mainWindow.Closing += OnMainWindowClosing;
 
         _bubbleWindow = new BubbleWindow();
+        _bubbleWindow.ApplyOpacityPercent(_config.OpacityPercent);
         _bubbleWindow.Deactivated += (_, _) => OnBubbleDeactivated();
 
         _pollTimer = new DispatcherTimer(DispatcherPriority.Background)
@@ -398,6 +399,7 @@ public partial class App : Application
 
         _mainWindow?.ApplyConfig(_config);
         _mainWindow?.EnsureOnScreen();
+        _bubbleWindow?.ApplyOpacityPercent(_config.OpacityPercent);
 
         try
         {

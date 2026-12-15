@@ -7,6 +7,7 @@ public sealed class AppConfig
     public decimal LowBalanceThreshold { get; set; } = 10m;
     public string Currency { get; set; } = "CNY";
     public int PetSize { get; set; } = 200;
+    public int OpacityPercent { get; set; } = 100;
     public bool ShowBalanceTag { get; set; } = true;
     public bool AlwaysOnTop { get; set; } = true;
     public bool AutoStart { get; set; } = false;

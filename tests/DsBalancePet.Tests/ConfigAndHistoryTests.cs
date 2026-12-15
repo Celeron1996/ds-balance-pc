@@ -31,6 +31,7 @@ public class ConfigAndHistoryTests : IDisposable
             LowBalanceThreshold = 20.5m,
             Currency = "usd",
             PetSize = 260,
+            OpacityPercent = 65,
             ShowBalanceTag = false,
             AlwaysOnTop = false,
             AutoStart = true,
@@ -47,6 +48,7 @@ public class ConfigAndHistoryTests : IDisposable
         Assert.Equal(20.5m, loaded.LowBalanceThreshold);
         Assert.Equal("USD", loaded.Currency);
         Assert.Equal(260, loaded.PetSize);
+        Assert.Equal(65, loaded.OpacityPercent);
         Assert.False(loaded.ShowBalanceTag);
         Assert.False(loaded.AlwaysOnTop);
         Assert.True(loaded.AutoStart);
@@ -64,6 +66,7 @@ public class ConfigAndHistoryTests : IDisposable
         Assert.Equal(10m, config.LowBalanceThreshold);
         Assert.Equal("CNY", config.Currency);
         Assert.Equal(200, config.PetSize);
+        Assert.Equal(100, config.OpacityPercent);
         Assert.True(config.ShowBalanceTag);
         Assert.True(config.AlwaysOnTop);
         Assert.False(config.AutoStart);
@@ -87,6 +90,7 @@ public class ConfigAndHistoryTests : IDisposable
         {
             PollIntervalSeconds = 1,
             PetSize = 9999,
+            OpacityPercent = 5,
             LowBalanceThreshold = -5m,
             Currency = "  "
         });
@@ -94,8 +98,23 @@ public class ConfigAndHistoryTests : IDisposable
         var loaded = store.Load();
         Assert.Equal(SettingsRules.MinPollIntervalSeconds, loaded.PollIntervalSeconds);
         Assert.Equal(SettingsRules.MaxPetSize, loaded.PetSize);
+        Assert.Equal(SettingsRules.MinOpacityPercent, loaded.OpacityPercent);
         Assert.Equal(0m, loaded.LowBalanceThreshold);
         Assert.Equal("CNY", loaded.Currency);
+    }
+
+    [Theory]
+    [InlineData(-10, 20)]
+    [InlineData(0, 20)]
+    [InlineData(19, 20)]
+    [InlineData(20, 20)]
+    [InlineData(65, 65)]
+    [InlineData(100, 100)]
+    [InlineData(101, 100)]
+    [InlineData(250, 100)]
+    public void SettingsRules_ClampOpacityPercent_EnforcesRange(int input, int expected)
+    {
+        Assert.Equal(expected, SettingsRules.ClampOpacityPercent(input));
     }
 
     [Fact]
