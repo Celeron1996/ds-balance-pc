@@ -61,6 +61,25 @@ public static class PetStateResolver
         return IsLow(snapshot, currency, threshold) ? PetStatus.Low : PetStatus.Normal;
     }
 
+    /// <summary>
+    /// Compares the primary balance of two consecutive successful snapshots.
+    /// Returns <see cref="BalanceTrend.None"/> when there is no previous snapshot, either snapshot has no
+    /// usable balance, or the primary currency changed between snapshots.
+    /// </summary>
+    public static BalanceTrend DetectBalanceTrend(BalanceResponse? previous, BalanceResponse? current, string? currency)
+    {
+        if (previous == null || current == null) return BalanceTrend.None;
+        var previousPrimary = FindPrimary(previous, currency);
+        var currentPrimary = FindPrimary(current, currency);
+        if (previousPrimary == null || currentPrimary == null) return BalanceTrend.None;
+        if (!string.Equals(previousPrimary.Currency, currentPrimary.Currency, StringComparison.OrdinalIgnoreCase))
+            return BalanceTrend.None;
+
+        if (currentPrimary.TotalBalance < previousPrimary.TotalBalance) return BalanceTrend.Decreased;
+        if (currentPrimary.TotalBalance > previousPrimary.TotalBalance) return BalanceTrend.Increased;
+        return BalanceTrend.None;
+    }
+
     public static string BuildTagText(BalanceResponse? snapshot, BalanceErrorKind? lastError, string? currency)
     {
         if (snapshot == null) return lastError != null ? "—" : "…";

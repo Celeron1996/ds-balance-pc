@@ -15,7 +15,16 @@ public enum PetAnimationState
     Low,
     Error,
     Success,
-    Click
+    Click,
+    BalanceDown,
+    BalanceUp
+}
+
+public enum BalanceTrend
+{
+    None,
+    Decreased,
+    Increased
 }
 
 public sealed record PetViewState(PetStatus Status, PetAnimationState Animation);

@@ -65,7 +65,10 @@ public partial class App : Application
         _historyStore = new HistoryStore(_configStore.BaseDirectory);
         _historyStore.Prune(DateTimeOffset.Now);
         _startupManager = new StartupManager();
-        _balanceClient = new BalanceClient();
+        var apiBaseOverride = Environment.GetEnvironmentVariable("DSBALANCEPET_API_BASE");
+        _balanceClient = new BalanceClient(baseUrl: string.IsNullOrWhiteSpace(apiBaseOverride)
+            ? BalanceClient.DefaultBaseUrl
+            : apiBaseOverride.Trim());
         _monitor = new BalanceMonitor(_balanceClient, ResolveApiKey);
         _monitor.FetchCompleted += OnFetchCompleted;
 
@@ -516,13 +519,24 @@ public partial class App : Application
 
         if (result.Success && result.Data != null)
         {
+            var trend = PetStateResolver.DetectBalanceTrend(_snapshot, result.Data, _config.Currency);
             _snapshot = result.Data;
             _lastError = null;
             _lastErrorMessage = null;
             _historyStore?.Add(result.Data, result.CompletedAt);
             UpdateVisualState();
 
-            if (manual)
+            // A balance change is the most informative event, so it takes priority over the generic
+            // "manual refresh succeeded" animation. The transient GIF then settles back into the base state.
+            if (trend == BalanceTrend.Decreased)
+            {
+                _mainWindow?.PlayTransient(PetAnimationState.BalanceDown, AssetCatalog.BalanceDownDurationMs);
+            }
+            else if (trend == BalanceTrend.Increased)
+            {
+                _mainWindow?.PlayTransient(PetAnimationState.BalanceUp, AssetCatalog.BalanceUpDurationMs);
+            }
+            else if (manual)
             {
                 var baseState = PetStateResolver.Resolve(
                     _snapshot, null, isRefreshing: false, isManualRefresh: false,

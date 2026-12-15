@@ -4,6 +4,8 @@
 
 - 每 60 秒在后台请求 `GET https://api.deepseek.com/user/balance`（可配置 15–3600 秒）
 - 桌宠旁常驻余额小标签 `¥28.64`；点击桌宠或标签弹出详情气泡
+- 余额小标签随桌宠大小（100–400 px，以 200 px 为基准）**同比例缩放**：字号、内边距、圆角、上下间距全部按比例变化
+- 每次成功刷新若余额比上次**减少**，播放 `balance_down.gif`（拿走我的钱）一次；若**增加**，播放 `balance_up.gif`（庆祝）一次，播放完回到当前状态动画。余额变化动画优先于“手动刷新成功”动画；手动刷新且余额没变时仍播放 `success.gif`（耶）
 - 余额低于阈值（默认 ¥10）或 `is_available=false` 时标签变红并切换到预警动画
 - 断网 / Key 无效 / 接口异常时显示错误动画，保留上次成功余额并标注更新时间
 - 系统托盘 + 右键菜单、设置窗口、开机自启、单实例运行
@@ -17,7 +19,7 @@
   - 该发布为框架依赖模式且已设置 `<RollForward>Major</RollForward>`：机器上装有 **.NET 8 或 .NET 10 的 Desktop Runtime / SDK** 均可运行（仅装基础 .NET Runtime 不带 `Microsoft.WindowsDesktop.App` 无法运行 WPF）。
 - **首次使用**：没有检测到 API Key 时会自动弹出设置窗口，粘贴 Key 后点“测试连接”确认，再点“保存”。
 - **环境变量**：设置 `DEEPSEEK_API_KEY` 时优先级最高，会覆盖设置窗口里保存的 Key。
-- **设置**：右键桌宠或托盘图标 → “设置...”，可修改 Key、刷新间隔、低额阈值、币种、桌宠大小（100–400 px）、置顶、开机自启、是否显示余额小标签。
+- **设置**：右键桌宠或托盘图标 → “设置...”，可修改 Key、刷新间隔、低额阈值、币种、桌宠大小（100–400 px，余额标签同比例缩放）、置顶、开机自启、是否显示余额小标签。
 
 ## 交互说明
 
@@ -31,6 +33,21 @@
 | 再次启动 exe | 不产生第二个实例，而是唤出现有桌宠并显示详情 |
 
 气泡内容：总余额、赠送余额、充值余额、今日消耗（估算）、预警提示、更新失败原因与尝试时间、最后更新时间。多币种时额外列出其他币种。
+
+**动画状态**：
+
+| 动画 | 触发条件 |
+|---|---|
+| `idle.gif` | 正常待机（循环） |
+| `thinking.gif` | 首次加载 / 手动刷新请求中（自动轮询静默进行，不打断当前动画） |
+| `low.gif` | 余额低于阈值或账户不可用（循环） |
+| `error.gif` | 最近一次请求失败（循环，保留上次成功余额） |
+| `balance_down.gif` | 每次成功刷新余额比上次减少时播放一次（约 1.25 秒） |
+| `balance_up.gif` | 每次成功刷新余额比上次增加时播放一次（约 1.45 秒） |
+| `success.gif` | 手动刷新成功、余额没变且状态正常时播放一次（约 0.9 秒） |
+| `click.gif` | 点击桌宠时播放一次（约 0.7 秒） |
+
+短暂动画（增减、刷新成功、点击）期间标签和气泡立即更新为最新数据，播放结束后自动回到当前基础状态（待机 / 低余额 / 错误）。首次启动的第一次获取没有可比较的上一次余额，不会播放增减动画。
 
 ## 数据与估算口径
 
@@ -67,7 +84,9 @@ dotnet build DsBalancePet.sln -c Release
 dotnet test DsBalancePet.sln -c Release --no-build
 ```
 
-测试共 62 个（xUnit），覆盖：余额 JSON 解析与异常载荷、状态切换/阈值/标签文本、今日消耗估算（跨日基线、充值跳变、多币种、时区偏移）、气泡内容构建、配置读写与归一化、DPAPI 加解密、历史记录持久化与 7 天清理、表单校验、金额格式化、开机自启命令拼装。
+测试共 76 个（xUnit），覆盖：余额 JSON 解析与异常载荷、状态切换/阈值/标签文本、余额增减趋势判断（多币种与币种变化）、动画资源映射、今日消耗估算（跨日基线、充值跳变、多币种、时区偏移）、气泡内容构建、配置读写与归一化、DPAPI 加解密、历史记录持久化与 7 天清理、表单校验、金额格式化、开机自启命令拼装。
+
+调试时可用环境变量 `DSBALANCEPET_API_BASE` 覆盖余额接口基址（默认 `https://api.deepseek.com`，请求路径仍为 `/user/balance`），便于配合本地 mock 服务验证增减动画与错误状态。
 
 ## 发布
 
@@ -86,7 +105,7 @@ dotnet publish src\DsBalancePet\DsBalancePet.csproj -c Release -r win-x64 --self
 
 ## 素材
 
-`assets/` 中为从 `C:\Users\zhusl\Pictures\deepseek-chan-emotes-500px-30fps-v1.0.0\gifs` 复制并改名的 6 个 GIF（构建时作为 WPF `Resource` 嵌入程序集）及程序图标 `app.ico`：
+`assets/` 中为从 `C:\Users\zhusl\Pictures\deepseek-chan-emotes-500px-30fps-v1.0.0\gifs` 复制并改名的 8 个 GIF（构建时作为 WPF `Resource` 嵌入程序集）及程序图标 `app.ico`：
 
 | 文件 | 原 GIF | 场景 |
 |---|---|---|
@@ -94,8 +113,10 @@ dotnet publish src\DsBalancePet\DsBalancePet.csproj -c Release -r win-x64 --self
 | `thinking.gif` | `deepseek娘_思考(认真地)_2026-09-28-22-32-25.gif` | 首次加载 / 手动刷新中 |
 | `low.gif` | `deepseek娘_要米_2026-09-28-22-23-49.gif` | 余额低于阈值或账户不可用（循环） |
 | `error.gif` | `deepseek娘_问号_2026-09-28-22-26-12.gif` | Key 无效、断网、接口异常（循环） |
-| `success.gif` | `deepseek娘_耶_2026-09-28-22-35-22.gif` | 手动刷新成功后短暂播放一次（约 0.9 秒） |
+| `success.gif` | `deepseek娘_耶_2026-09-28-22-35-22.gif` | 手动刷新成功、余额未变且状态正常时播放一次（约 0.9 秒） |
 | `click.gif` | `deepseek娘_摸头_2026-09-28-22-24-52.gif` | 点击桌宠时播放一次（约 0.7 秒） |
+| `balance_down.gif` | `deepseek娘_拿走我的钱_2026-09-28-22-31-23.gif` | 最新余额比上次减少时播放一次（约 1.25 秒） |
+| `balance_up.gif` | `deepseek娘_庆祝_2026-09-28-22-14-47.gif` | 最新余额比上次增加时播放一次（约 1.45 秒） |
 
 替换素材后重新构建即可；某个 GIF 加载失败时会自动使用代码绘制的占位小团子（`Views/PlaceholderArt.cs`）。
 
@@ -103,7 +124,7 @@ dotnet publish src\DsBalancePet\DsBalancePet.csproj -c Release -r win-x64 --self
 
 ```
 DsBalancePet.sln
-assets/                         6 个 GIF + app.ico
+assets/                         8 个 GIF + app.ico
 src/DsBalancePet/
   App.xaml(.cs)                 启动、单实例、轮询编排、气泡/托盘/菜单、设置应用
   GlobalUsings.cs               解决 WPF 与 WinForms 命名空间冲突的全局别名
@@ -123,7 +144,7 @@ src/DsBalancePet/
     SingleInstance.cs           命名 Mutex + 事件唤醒
     AssetCatalog.cs             内嵌资源 URI 与动画时长
   Views/
-    MainWindow.xaml(.cs)        透明置顶桌宠窗口、GIF 状态机、拖动、右键菜单
+    MainWindow.xaml(.cs)        透明置顶桌宠窗口、GIF 状态机、等比缩放的余额标签、拖动、右键菜单
     BubbleWindow.xaml(.cs)      点击穿透的详情气泡
     SettingsWindow.xaml(.cs)    设置对话框 + 测试连接
     PlaceholderArt.cs           缺失素材时的占位绘制

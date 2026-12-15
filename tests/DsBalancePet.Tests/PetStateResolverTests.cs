@@ -110,6 +110,59 @@ public class PetStateResolverTests
     }
 
     [Fact]
+    public void DetectBalanceTrend_NoPreviousOrNoCurrent_IsNone()
+    {
+        var current = Snapshot(28.64m, toppedUp: 28.64m);
+        Assert.Equal(BalanceTrend.None, PetStateResolver.DetectBalanceTrend(null, current, "CNY"));
+        Assert.Equal(BalanceTrend.None, PetStateResolver.DetectBalanceTrend(current, null, "CNY"));
+    }
+
+    [Fact]
+    public void DetectBalanceTrend_DecreaseIncreaseAndEqual_AreClassified()
+    {
+        var previous = Snapshot(28.64m, toppedUp: 28.64m);
+        var lower = Snapshot(26.98m, toppedUp: 26.98m);
+        var higher = Snapshot(50.00m, toppedUp: 50.00m);
+        var equal = Snapshot(28.64m, toppedUp: 28.64m);
+
+        Assert.Equal(BalanceTrend.Decreased, PetStateResolver.DetectBalanceTrend(previous, lower, "CNY"));
+        Assert.Equal(BalanceTrend.Increased, PetStateResolver.DetectBalanceTrend(previous, higher, "CNY"));
+        Assert.Equal(BalanceTrend.None, PetStateResolver.DetectBalanceTrend(previous, equal, "CNY"));
+    }
+
+    [Fact]
+    public void DetectBalanceTrend_ComparesTheConfiguredCurrency()
+    {
+        var previous = new BalanceResponse(true, new[]
+        {
+            new BalanceInfo("USD", 10m, 0m, 10m),
+            new BalanceInfo("CNY", 30m, 0m, 30m)
+        }, Now);
+        var current = new BalanceResponse(true, new[]
+        {
+            new BalanceInfo("USD", 10m, 0m, 10m),
+            new BalanceInfo("CNY", 29m, 0m, 29m)
+        }, Now);
+
+        Assert.Equal(BalanceTrend.Decreased, PetStateResolver.DetectBalanceTrend(previous, current, "CNY"));
+        Assert.Equal(BalanceTrend.None, PetStateResolver.DetectBalanceTrend(previous, current, "USD"));
+        // Unknown currency falls back to the first entry (USD), which did not change.
+        Assert.Equal(BalanceTrend.None, PetStateResolver.DetectBalanceTrend(previous, current, "EUR"));
+    }
+
+    [Fact]
+    public void DetectBalanceTrend_CurrencyMismatchOrMissingData_IsNone()
+    {
+        var usd = new BalanceResponse(true, new[] { new BalanceInfo("USD", 10m, 0m, 10m) }, Now);
+        var cny = new BalanceResponse(true, new[] { new BalanceInfo("CNY", 5m, 0m, 5m) }, Now);
+        var empty = new BalanceResponse(true, Array.Empty<BalanceInfo>(), Now);
+
+        Assert.Equal(BalanceTrend.None, PetStateResolver.DetectBalanceTrend(usd, cny, "CNY"));
+        Assert.Equal(BalanceTrend.None, PetStateResolver.DetectBalanceTrend(usd, empty, "CNY"));
+        Assert.Equal(BalanceTrend.None, PetStateResolver.DetectBalanceTrend(empty, usd, "CNY"));
+    }
+
+    [Fact]
     public void BuildTagText_CoversLoadingErrorNormalLowFormats()
     {
         Assert.Equal("…", PetStateResolver.BuildTagText(null, null, "CNY"));

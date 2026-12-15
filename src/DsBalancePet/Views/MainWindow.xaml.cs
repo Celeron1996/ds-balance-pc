@@ -14,8 +14,17 @@ namespace DsBalancePet.Views;
 public partial class MainWindow : Window
 {
     private const double WindowHorizontalPadding = 20;
-    private const double TagAreaHeight = 44;
     private const double MinWindowWidth = 170;
+
+    // The balance tag is designed at a 200 px pet size; every tag metric scales linearly with PetSize.
+    private const double BasePetSize = 200.0;
+    private const double BaseTagAreaHeight = 44.0;
+    private const double BaseTagFontSize = 14.0;
+    private const double BaseTagPaddingHorizontal = 11.0;
+    private const double BaseTagPaddingVertical = 4.0;
+    private const double BaseTagCornerRadius = 13.0;
+    private const double BaseTagMarginTop = 4.0;
+    private const double BaseTagMarginBottom = 6.0;
 
     private static readonly SolidColorBrush NormalTagBrush = Freeze(Color.FromArgb(0xE6, 0x1E, 0x24, 0x30));
     private static readonly SolidColorBrush LowTagBrush = Freeze(Color.FromArgb(0xE6, 0xDC, 0x26, 0x26));
@@ -52,11 +61,24 @@ public partial class MainWindow : Window
     public void ApplyConfig(AppConfig config)
     {
         var size = Math.Clamp(config.PetSize, SettingsRules.MinPetSize, SettingsRules.MaxPetSize);
+        var scale = size / BasePetSize;
+
         PetImage.Width = size;
         PetImage.Height = size;
         Width = Math.Max(size, MinWindowWidth) + WindowHorizontalPadding;
-        Height = size + (config.ShowBalanceTag ? TagAreaHeight : 0);
+        Height = size + (config.ShowBalanceTag ? BaseTagAreaHeight * scale : 0);
         TagBorder.Visibility = config.ShowBalanceTag ? Visibility.Visible : Visibility.Collapsed;
+
+        // Scale the balance tag (text, padding, corner radius and spacing) together with the pet.
+        TagText.FontSize = BaseTagFontSize * scale;
+        TagBorder.Padding = new Thickness(
+            BaseTagPaddingHorizontal * scale,
+            BaseTagPaddingVertical * scale,
+            BaseTagPaddingHorizontal * scale,
+            BaseTagPaddingVertical * scale);
+        TagBorder.CornerRadius = new CornerRadius(BaseTagCornerRadius * scale);
+        TagBorder.Margin = new Thickness(0, BaseTagMarginTop * scale, 0, BaseTagMarginBottom * scale);
+
         Topmost = config.AlwaysOnTop;
     }
 
