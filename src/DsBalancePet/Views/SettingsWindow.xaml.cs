@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -12,11 +13,28 @@ public partial class SettingsWindow : Window
     private static readonly SolidColorBrush ErrorBrush = Freeze(Color.FromRgb(0xDC, 0x26, 0x26));
     private static readonly SolidColorBrush SuccessBrush = Freeze(Color.FromRgb(0x15, 0x80, 0x3D));
     private static readonly SolidColorBrush NeutralBrush = Freeze(Color.FromRgb(0x4B, 0x55, 0x63));
+    private static readonly SolidColorBrush RowNameBrush = Freeze(Color.FromRgb(0x37, 0x41, 0x51));
+    private static readonly SolidColorBrush RowSourceBrush = Freeze(Color.FromRgb(0x4B, 0x55, 0x63));
+
+    private static readonly (PetAnimationState State, string Name, string Hint)[] GifScenarios =
+    {
+        (PetAnimationState.Idle, "待机", "正常状态，循环播放"),
+        (PetAnimationState.Thinking, "思考 / 刷新中", "首次加载或手动刷新中"),
+        (PetAnimationState.Low, "低余额预警", "余额低于阈值或账户不可用"),
+        (PetAnimationState.Error, "请求出错", "Key 无效、断网、接口异常"),
+        (PetAnimationState.Success, "手动刷新成功", "手动刷新成功且余额未变"),
+        (PetAnimationState.Click, "点击桌宠", "点击桌宠或标签时播放一次"),
+        (PetAnimationState.BalanceDown, "余额减少", "余额比上次减少时播放一次"),
+        (PetAnimationState.BalanceUp, "余额增加", "余额比上次增加时播放一次")
+    };
 
     private readonly AppConfig _original;
     private readonly BalanceClient _balanceClient;
     private readonly string? _existingApiKey;
     private readonly CancellationTokenSource _testCts = new();
+    private readonly Dictionary<string, string> _pendingCustomGifs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<PetAnimationState, TextBlock> _gifSourceLabels = new();
+    private readonly Dictionary<PetAnimationState, Button> _gifResetButtons = new();
 
     public SettingsWindow(AppConfig config, string? existingApiKey, bool hasEnvKey, BalanceClient balanceClient)
     {
@@ -47,6 +65,16 @@ public partial class SettingsWindow : Window
         AutoStartCheck.IsChecked = config.AutoStart;
         ShowTagCheck.IsChecked = config.ShowBalanceTag;
 
+        if (config.CustomGifs != null)
+        {
+            foreach (var pair in config.CustomGifs)
+            {
+                if (!string.IsNullOrWhiteSpace(pair.Key) && !string.IsNullOrWhiteSpace(pair.Value))
+                    _pendingCustomGifs[pair.Key.Trim()] = pair.Value.Trim();
+            }
+        }
+        BuildGifRows();
+
         if (hasEnvKey)
             ApiKeyHint.Text = "检测到环境变量 DEEPSEEK_API_KEY，将优先使用环境变量中的 Key；这里留空即可。";
         else if (!string.IsNullOrEmpty(existingApiKey))
@@ -67,6 +95,8 @@ public partial class SettingsWindow : Window
         brush.Freeze();
         return brush;
     }
+
+    // ---------------------------------------------------------------- general tab
 
     private void OnPetSizeChanged(object sender, RoutedPropertyChangedEventArgs<double> e) => UpdatePetSizeLabel();
 
@@ -131,6 +161,155 @@ public partial class SettingsWindow : Window
         }
     }
 
+    // ---------------------------------------------------------------- GIF tab
+
+    private void BuildGifRows()
+    {
+        GifRowsPanel.Children.Clear();
+        _gifSourceLabels.Clear();
+        _gifResetButtons.Clear();
+
+        foreach (var scenario in GifScenarios)
+        {
+            var state = scenario.State;
+
+            var row = new Grid { Margin = new Thickness(0, 0, 0, 7) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(108) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var nameBlock = new TextBlock
+            {
+                Text = scenario.Name,
+                Foreground = RowNameBrush,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = scenario.Hint
+            };
+            Grid.SetColumn(nameBlock, 0);
+            row.Children.Add(nameBlock);
+
+            var sourceBlock = new TextBlock
+            {
+                VerticalAlignment = VerticalAlignment.Center,
+                Foreground = RowSourceBrush,
+                FontSize = 12,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            Grid.SetColumn(sourceBlock, 1);
+            row.Children.Add(sourceBlock);
+
+            var selectButton = new Button
+            {
+                Content = "选择…",
+                Width = 68,
+                Height = 26,
+                Padding = new Thickness(0),
+                Margin = new Thickness(0, 0, 6, 0),
+                Tag = state
+            };
+            selectButton.Click += OnSelectGifClick;
+            Grid.SetColumn(selectButton, 2);
+            row.Children.Add(selectButton);
+
+            var resetButton = new Button
+            {
+                Content = "恢复默认",
+                Width = 76,
+                Height = 26,
+                Padding = new Thickness(0),
+                Tag = state
+            };
+            resetButton.Click += OnResetGifClick;
+            Grid.SetColumn(resetButton, 3);
+            row.Children.Add(resetButton);
+
+            _gifSourceLabels[state] = sourceBlock;
+            _gifResetButtons[state] = resetButton;
+            GifRowsPanel.Children.Add(row);
+        }
+
+        RefreshGifRows();
+    }
+
+    private void RefreshGifRows()
+    {
+        foreach (var scenario in GifScenarios)
+        {
+            var state = scenario.State;
+            var key = state.ToString();
+
+            if (_pendingCustomGifs.TryGetValue(key, out var path) && !string.IsNullOrWhiteSpace(path))
+            {
+                var exists = File.Exists(path);
+                _gifSourceLabels[state].Text = Path.GetFileName(path) + (exists ? string.Empty : "（文件不存在，将使用默认 GIF）");
+                _gifSourceLabels[state].ToolTip = path;
+                _gifResetButtons[state].IsEnabled = true;
+            }
+            else
+            {
+                _gifSourceLabels[state].Text = "默认：" + AssetCatalog.GifFileName(state);
+                _gifSourceLabels[state].ToolTip = "内置默认 GIF";
+                _gifResetButtons[state].IsEnabled = false;
+            }
+        }
+
+        var customCount = _pendingCustomGifs.Count(pair => !string.IsNullOrWhiteSpace(pair.Value));
+        GifStatusText.Text = customCount > 0
+            ? $"已自定义 {customCount} / {GifScenarios.Length} 个场景"
+            : "当前全部使用默认 GIF";
+    }
+
+    private void OnSelectGifClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: PetAnimationState state }) return;
+        ErrorText.Text = string.Empty;
+
+        var scenarioName = GifScenarios.FirstOrDefault(s => s.State == state).Name ?? state.ToString();
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "选择 GIF - " + scenarioName,
+            Filter = "GIF 动图 (*.gif)|*.gif",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+
+        if (_pendingCustomGifs.TryGetValue(state.ToString(), out var current) && !string.IsNullOrWhiteSpace(current))
+        {
+            var directory = Path.GetDirectoryName(current);
+            if (!string.IsNullOrEmpty(directory) && Directory.Exists(directory)) dialog.InitialDirectory = directory;
+        }
+
+        if (dialog.ShowDialog(this) != true) return;
+
+        var path = dialog.FileName;
+        if (!AssetCatalog.IsValidGifFile(path))
+        {
+            ErrorText.Text = "所选文件不是有效的 GIF 图片，请重新选择。";
+            return;
+        }
+
+        _pendingCustomGifs[state.ToString()] = path;
+        RefreshGifRows();
+    }
+
+    private void OnResetGifClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: PetAnimationState state }) return;
+        _pendingCustomGifs.Remove(state.ToString());
+        RefreshGifRows();
+    }
+
+    private void OnResetAllGifsClick(object sender, RoutedEventArgs e)
+    {
+        _pendingCustomGifs.Clear();
+        RefreshGifRows();
+    }
+
+    // ---------------------------------------------------------------- save
+
     private void OnSaveClick(object sender, RoutedEventArgs e)
     {
         ErrorText.Text = string.Empty;
@@ -161,6 +340,7 @@ public partial class SettingsWindow : Window
         config.AlwaysOnTop = TopmostCheck.IsChecked == true;
         config.AutoStart = AutoStartCheck.IsChecked == true;
         config.ShowBalanceTag = ShowTagCheck.IsChecked == true;
+        config.CustomGifs = new Dictionary<string, string>(_pendingCustomGifs, StringComparer.OrdinalIgnoreCase);
 
         var newKey = ApiKeyBox.Password.Trim();
         if (newKey.Length > 0)

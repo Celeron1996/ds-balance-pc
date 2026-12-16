@@ -6,6 +6,7 @@
 - 桌宠旁常驻余额小标签 `¥28.64`；点击桌宠或标签弹出详情气泡，气泡底部带“访问 DeepSeek 官网 ↗”超链接，点击调用系统默认浏览器打开 https://www.deepseek.com/
 - 余额小标签随桌宠大小（100–400 px，以 200 px 为基准）**同比例缩放**：字号、内边距、圆角、上下间距全部按比例变化
 - 桌宠透明度可在设置中调整（20%–100%，默认 100%），**同时作用于桌宠 GIF、余额小标签和余额详情气泡**
+- 8 个动画场景均支持自定义 GIF：设置 → “GIF 动画”中逐个“选择…”或“恢复默认”/“全部恢复默认”；内置 GIF 保留为默认。非 GIF 文件会被拒绝；自定义文件缺失或损坏时自动回退到默认 GIF；成功/点击/增减等一次性动画按自定义 GIF 自身时长播放一次（加 120 ms 缓冲，限制在 0.35–10 秒）
 - 每次成功刷新若余额比上次**减少**，播放 `balance_down.gif`（拿走我的钱）一次；若**增加**，播放 `balance_up.gif`（庆祝）一次，播放完回到当前状态动画。余额变化动画优先于“手动刷新成功”动画；手动刷新且余额没变时仍播放 `success.gif`（耶）
 - 余额低于阈值（默认 ¥10）或 `is_available=false` 时标签变红并切换到预警动画
 - 断网 / Key 无效 / 接口异常时显示错误动画，保留上次成功余额并标注更新时间
@@ -20,7 +21,9 @@
   - 该发布为框架依赖模式且已设置 `<RollForward>Major</RollForward>`：机器上装有 **.NET 8 或 .NET 10 的 Desktop Runtime / SDK** 均可运行（仅装基础 .NET Runtime 不带 `Microsoft.WindowsDesktop.App` 无法运行 WPF）。
 - **首次使用**：没有检测到 API Key 时会自动弹出设置窗口，粘贴 Key 后点“测试连接”确认，再点“保存”。
 - **环境变量**：设置 `DEEPSEEK_API_KEY` 时优先级最高，会覆盖设置窗口里保存的 Key。
-- **设置**：右键桌宠或托盘图标 → “设置...”，可修改 Key、刷新间隔、低额阈值、币种、桌宠大小（100–400 px，余额标签同比例缩放）、桌宠透明度（20%–100%，同时作用于桌宠、余额标签和详情气泡）、置顶、开机自启、是否显示余额小标签。
+- **设置**：右键桌宠或托盘图标 → “设置...”，窗口分为两个标签页：
+  - **常规**：Key、刷新间隔、低额阈值、币种、桌宠大小（100–400 px，余额标签同比例缩放）、桌宠透明度（20%–100%，同时作用于桌宠、余额标签和详情气泡）、置顶、开机自启、是否显示余额小标签。
+  - **GIF 动画**：为待机 / 思考刷新 / 低余额 / 出错 / 手动刷新成功 / 点击 / 余额减少 / 余额增加 8 个场景分别选择自定义 GIF（仅接受有效 GIF 图片）或恢复默认；修改在点击“保存”后立即生效。
 
 ## 交互说明
 
@@ -72,7 +75,7 @@
 
 | 路径 | 内容 |
 |---|---|
-| `%APPDATA%\DeepSeekPet\config.json` | 设置；`apiKeyProtected` 为 DPAPI 密文（Base64），仅当前 Windows 用户可解密 |
+| `%APPDATA%\DeepSeekPet\config.json` | 设置；`apiKeyProtected` 为 DPAPI 密文（Base64），仅当前 Windows 用户可解密；`customGifs` 保存自定义 GIF 的绝对路径（键为 `Idle` / `Thinking` / `Low` / `Error` / `Success` / `Click` / `BalanceDown` / `BalanceUp`） |
 | `%APPDATA%\DeepSeekPet\history.json` | 最近 7 天余额快照，用于估算今日消耗 |
 | `%TEMP%\.net\DsBalancePet\...` | 仅自包含单文件发布时的运行时解压缓存（框架依赖发布不使用） |
 
@@ -86,7 +89,7 @@ dotnet build DsBalancePet.sln -c Release
 dotnet test DsBalancePet.sln -c Release --no-build
 ```
 
-测试共 86 个（xUnit），覆盖：余额 JSON 解析与异常载荷、状态切换/阈值/标签文本、余额增减趋势判断（多币种与币种变化）、动画资源映射、今日消耗估算（跨日基线、充值跳变、多币种、时区偏移）、气泡内容构建（含官网超链接）、配置读写与归一化（含透明度范围夹取）、DPAPI 加解密、历史记录持久化与 7 天清理、表单校验、金额格式化、开机自启命令拼装。
+测试共 94 个（xUnit），覆盖：余额 JSON 解析与异常载荷、状态切换/阈值/标签文本、余额增减趋势判断（多币种与币种变化）、动画资源映射与自定义 GIF 解析/回退、GIF 格式校验与帧时长读取、今日消耗估算（跨日基线、充值跳变、多币种、时区偏移）、气泡内容构建（含官网超链接）、配置读写与归一化（含透明度范围夹取与 customGifs 清理）、DPAPI 加解密、历史记录持久化与 7 天清理、表单校验、金额格式化、开机自启命令拼装。
 
 调试时可用环境变量 `DSBALANCEPET_API_BASE` 覆盖余额接口基址（默认 `https://api.deepseek.com`，请求路径仍为 `/user/balance`），便于配合本地 mock 服务验证增减动画与错误状态。
 
@@ -120,7 +123,16 @@ dotnet publish src\DsBalancePet\DsBalancePet.csproj -c Release -r win-x64 --self
 | `balance_down.gif` | `deepseek娘_拿走我的钱_2026-09-28-22-31-23.gif` | 最新余额比上次减少时播放一次（约 1.25 秒） |
 | `balance_up.gif` | `deepseek娘_庆祝_2026-09-28-22-14-47.gif` | 最新余额比上次增加时播放一次（约 1.45 秒） |
 
-替换素材后重新构建即可；某个 GIF 加载失败时会自动使用代码绘制的占位小团子（`Views/PlaceholderArt.cs`）。
+替换内置素材后重新构建即可；某个 GIF 加载失败时会自动使用代码绘制的占位小团子（`Views/PlaceholderArt.cs`）。
+
+### 自定义 GIF（无需重新构建）
+
+打开 **设置 → GIF 动画**，每个场景对应一行，显示当前使用的是“默认：xxx.gif”还是自定义文件名：
+
+- **选择…**：弹出文件选择框（过滤 `*.gif`），选中后会校验 GIF 文件头并实际解码首帧；非 GIF 或损坏文件会提示“所选文件不是有效的 GIF 图片”并拒绝。选择只在点击 **保存** 后生效，取消则放弃本次改动。
+- **恢复默认**：该场景改回内置 GIF；**全部恢复默认**：清空所有自定义。保存后桌宠当前动画立即按新配置重新加载，无需重启。
+- 自定义路径写入 `config.json` 的 `customGifs`（只存路径，不复制 GIF 文件）；如果所选文件之后被移动/删除，程序运行时自动回退到该场景的内置默认 GIF，设置页会显示“文件不存在，将使用默认 GIF”。
+- 自定义 GIF 建议使用正方形或接近正方形的透明/纯色背景动图；显示时会按“桌宠大小”等比缩放适配（`Stretch=Uniform`）。
 
 ## 项目结构
 
@@ -144,11 +156,11 @@ src/DsBalancePet/
     SettingsRules.cs            表单校验与配置归一化
     StartupManager.cs           HKCU Run 开机自启
     SingleInstance.cs           命名 Mutex + 事件唤醒
-    AssetCatalog.cs             内嵌资源 URI 与动画时长
+    AssetCatalog.cs             内嵌默认资源 URI、自定义 GIF 解析/校验/时长读取与回退
   Views/
     MainWindow.xaml(.cs)        透明置顶桌宠窗口、GIF 状态机、等比缩放的余额标签、整体透明度、拖动、右键菜单
     BubbleWindow.xaml(.cs)      可交互详情气泡（含 DeepSeek 官网超链接，调用默认浏览器）
-    SettingsWindow.xaml(.cs)    设置对话框 + 测试连接
+    SettingsWindow.xaml(.cs)    设置对话框（常规 + GIF 动画标签页）+ 测试连接
     PlaceholderArt.cs           缺失素材时的占位绘制
 tests/DsBalancePet.Tests/       xUnit 测试
 README.md / run.bat / .gitignore

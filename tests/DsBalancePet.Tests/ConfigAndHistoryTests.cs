@@ -36,7 +36,12 @@ public class ConfigAndHistoryTests : IDisposable
             AlwaysOnTop = false,
             AutoStart = true,
             PetLeft = 123.5,
-            PetTop = 456.25
+            PetTop = 456.25,
+            CustomGifs = new Dictionary<string, string>
+            {
+                ["Idle"] = @"C:\gifs\my-idle.gif",
+                ["BalanceUp"] = @"C:\gifs\my-up.gif"
+            }
         };
 
         store.Save(config);
@@ -54,6 +59,9 @@ public class ConfigAndHistoryTests : IDisposable
         Assert.True(loaded.AutoStart);
         Assert.Equal(123.5, loaded.PetLeft);
         Assert.Equal(456.25, loaded.PetTop);
+        Assert.Equal(2, loaded.CustomGifs.Count);
+        Assert.Equal(@"C:\gifs\my-idle.gif", loaded.CustomGifs["Idle"]);
+        Assert.Equal(@"C:\gifs\my-up.gif", loaded.CustomGifs["BalanceUp"]);
     }
 
     [Fact]
@@ -67,6 +75,8 @@ public class ConfigAndHistoryTests : IDisposable
         Assert.Equal("CNY", config.Currency);
         Assert.Equal(200, config.PetSize);
         Assert.Equal(100, config.OpacityPercent);
+        Assert.NotNull(config.CustomGifs);
+        Assert.Empty(config.CustomGifs);
         Assert.True(config.ShowBalanceTag);
         Assert.True(config.AlwaysOnTop);
         Assert.False(config.AutoStart);
@@ -101,6 +111,35 @@ public class ConfigAndHistoryTests : IDisposable
         Assert.Equal(SettingsRules.MinOpacityPercent, loaded.OpacityPercent);
         Assert.Equal(0m, loaded.LowBalanceThreshold);
         Assert.Equal("CNY", loaded.Currency);
+    }
+
+    [Fact]
+    public void SettingsRules_Normalize_CleansCustomGifsAndCloneIsIndependent()
+    {
+        var original = new AppConfig
+        {
+            CustomGifs = new Dictionary<string, string>
+            {
+                ["idle"] = "  C:\\gifs\\my-idle.gif  ",
+                ["Bogus"] = "C:\\gifs\\ignored.gif",
+                ["Low"] = "   ",
+                ["Success"] = "C:\\gifs\\my-success.gif"
+            }
+        };
+
+        var normalized = SettingsRules.Normalize(original);
+
+        Assert.Equal(2, normalized.CustomGifs.Count);
+        Assert.Equal(@"C:\gifs\my-idle.gif", normalized.CustomGifs["Idle"]);
+        Assert.Equal(@"C:\gifs\my-success.gif", normalized.CustomGifs["Success"]);
+        Assert.DoesNotContain("Bogus", normalized.CustomGifs.Keys);
+        Assert.DoesNotContain("Low", normalized.CustomGifs.Keys);
+        // Normalize works on a clone: the source dictionary is untouched.
+        Assert.Equal(4, original.CustomGifs.Count);
+
+        var clone = normalized.Clone();
+        clone.CustomGifs["Idle"] = @"C:\gifs\other.gif";
+        Assert.Equal(@"C:\gifs\my-idle.gif", normalized.CustomGifs["Idle"]);
     }
 
     [Theory]

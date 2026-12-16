@@ -558,11 +558,15 @@ public partial class App : Application
             // "manual refresh succeeded" animation. The transient GIF then settles back into the base state.
             if (trend == BalanceTrend.Decreased)
             {
-                _mainWindow?.PlayTransient(PetAnimationState.BalanceDown, AssetCatalog.BalanceDownDurationMs);
+                _mainWindow?.PlayTransient(
+                    PetAnimationState.BalanceDown,
+                    AssetCatalog.GetTransientDurationMs(_config, PetAnimationState.BalanceDown));
             }
             else if (trend == BalanceTrend.Increased)
             {
-                _mainWindow?.PlayTransient(PetAnimationState.BalanceUp, AssetCatalog.BalanceUpDurationMs);
+                _mainWindow?.PlayTransient(
+                    PetAnimationState.BalanceUp,
+                    AssetCatalog.GetTransientDurationMs(_config, PetAnimationState.BalanceUp));
             }
             else if (manual)
             {
@@ -570,7 +574,9 @@ public partial class App : Application
                     _snapshot, null, isRefreshing: false, isManualRefresh: false,
                     _config.Currency, _config.LowBalanceThreshold);
                 if (baseState.Status == PetStatus.Normal)
-                    _mainWindow?.PlayTransient(PetAnimationState.Success, AssetCatalog.SuccessDurationMs);
+                    _mainWindow?.PlayTransient(
+                        PetAnimationState.Success,
+                        AssetCatalog.GetTransientDurationMs(_config, PetAnimationState.Success));
             }
         }
         else

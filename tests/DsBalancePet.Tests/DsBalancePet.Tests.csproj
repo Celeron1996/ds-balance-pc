@@ -21,4 +21,9 @@
     <ProjectReference Include="..\..\src\DsBalancePet\DsBalancePet.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\..\assets\click.gif" Link="assets\click.gif" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\assets\balance_down.gif" Link="assets\balance_down.gif" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

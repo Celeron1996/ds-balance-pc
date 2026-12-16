@@ -33,6 +33,21 @@ public static class SettingsRules
         normalized.LowBalanceThreshold = Math.Clamp(normalized.LowBalanceThreshold, 0m, MaxThreshold);
         var currency = normalized.Currency?.Trim().ToUpperInvariant();
         normalized.Currency = string.IsNullOrEmpty(currency) ? "CNY" : currency;
+
+        // Keep only known animation states with non-empty paths; keys are stored in canonical enum form.
+        var customGifs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (config.CustomGifs != null)
+        {
+            foreach (var pair in config.CustomGifs)
+            {
+                if (string.IsNullOrWhiteSpace(pair.Value)) continue;
+                var state = Enum.GetNames<PetAnimationState>()
+                    .FirstOrDefault(name => string.Equals(name, pair.Key?.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (state == null) continue;
+                customGifs[state] = pair.Value.Trim();
+            }
+        }
+        normalized.CustomGifs = customGifs;
         return normalized;
     }
 }

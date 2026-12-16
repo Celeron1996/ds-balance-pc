@@ -14,5 +14,18 @@ public sealed class AppConfig
     public double? PetLeft { get; set; }
     public double? PetTop { get; set; }
 
-    public AppConfig Clone() => (AppConfig)MemberwiseClone();
+    /// <summary>
+    /// Optional custom GIF overrides keyed by <see cref="PetAnimationState"/> name (e.g. "Idle").
+    /// Values are absolute file paths; missing keys use the embedded default GIF.
+    /// </summary>
+    public Dictionary<string, string> CustomGifs { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public AppConfig Clone()
+    {
+        var clone = (AppConfig)MemberwiseClone();
+        clone.CustomGifs = CustomGifs == null
+            ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, string>(CustomGifs, StringComparer.OrdinalIgnoreCase);
+        return clone;
+    }
 }

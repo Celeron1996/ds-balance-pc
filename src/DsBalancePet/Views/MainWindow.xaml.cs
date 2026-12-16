@@ -32,8 +32,10 @@ public partial class MainWindow : Window
     private static readonly SolidColorBrush LoadingTagBrush = Freeze(Color.FromArgb(0xB3, 0x3F, 0x46, 0x55));
 
     private readonly DispatcherTimer _transientTimer;
+    private AppConfig _config = new();
     private PetViewState _baseState = new(PetStatus.Loading, PetAnimationState.Thinking);
     private PetAnimationState? _currentAnimation;
+    private string? _currentSourceKey;
     private bool _transientActive;
     private bool _dragCandidate;
     private Point _dragStartLocal;
@@ -60,6 +62,7 @@ public partial class MainWindow : Window
 
     public void ApplyConfig(AppConfig config)
     {
+        _config = config.Clone();
         var size = Math.Clamp(config.PetSize, SettingsRules.MinPetSize, SettingsRules.MaxPetSize);
         var scale = size / BasePetSize;
 
@@ -83,6 +86,9 @@ public partial class MainWindow : Window
         Root.Opacity = SettingsRules.ClampOpacityPercent(config.OpacityPercent) / 100.0;
 
         Topmost = config.AlwaysOnTop;
+
+        // Reload the current GIF when its custom/default source changed (e.g. after saving settings).
+        if (!_transientActive) SetAnimation(_baseState.Animation);
     }
 
     public void RestoreOrInitPosition(AppConfig config)
@@ -172,24 +178,50 @@ public partial class MainWindow : Window
 
     private void SetAnimation(PetAnimationState state)
     {
-        if (_currentAnimation == state) return;
-        _currentAnimation = state;
+        var source = AssetCatalog.ResolveGifSource(_config, state);
+        if (_currentAnimation == state && string.Equals(_currentSourceKey, source.Key, StringComparison.Ordinal))
+            return;
 
+        // Prefer the user-selected custom GIF (only resolved when the file exists and has a GIF header).
+        if (source.IsCustom && Uri.TryCreate(source.Location, UriKind.Absolute, out var customUri) && TryLoadGif(customUri))
+        {
+            _currentAnimation = state;
+            _currentSourceKey = source.Key;
+            return;
+        }
+
+        // Embedded default GIF.
+        var defaultUri = AssetCatalog.GifUri(state);
+        if (TryLoadGif(defaultUri))
+        {
+            _currentAnimation = state;
+            _currentSourceKey = "pack:" + AssetCatalog.GifFileName(state);
+            return;
+        }
+
+        // Missing or unreadable GIF: fall back to a built-in placeholder drawing.
+        try { ImageBehavior.SetAnimatedSource(PetImage, null); } catch { /* ignore */ }
+        PetImage.Source = PlaceholderArt.Create(state);
+        _currentAnimation = state;
+        _currentSourceKey = "placeholder:" + state;
+    }
+
+    private bool TryLoadGif(Uri uri)
+    {
         try
         {
             var bitmap = new BitmapImage();
             bitmap.BeginInit();
-            bitmap.UriSource = AssetCatalog.GifUri(state);
+            bitmap.UriSource = uri;
             bitmap.EndInit();
 
             ImageBehavior.SetRepeatBehavior(PetImage, RepeatBehavior.Forever);
             ImageBehavior.SetAnimatedSource(PetImage, bitmap);
+            return true;
         }
         catch (Exception)
         {
-            // Missing or unreadable GIF: fall back to a built-in placeholder drawing.
-            try { ImageBehavior.SetAnimatedSource(PetImage, null); } catch { /* ignore */ }
-            PetImage.Source = PlaceholderArt.Create(state);
+            return false;
         }
     }
 
@@ -230,7 +262,7 @@ public partial class MainWindow : Window
 
         _dragCandidate = false;
         ReleaseMouseCapture();
-        PlayTransient(PetAnimationState.Click, AssetCatalog.ClickDurationMs);
+        PlayTransient(PetAnimationState.Click, AssetCatalog.GetTransientDurationMs(_config, PetAnimationState.Click));
         PetClicked?.Invoke();
         e.Handled = true;
     }
